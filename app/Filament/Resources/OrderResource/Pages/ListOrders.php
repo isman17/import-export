@@ -86,28 +86,44 @@ class ListOrders extends ListRecords
                     //     ->translateLabel(trans('resource.order.item.total_discount')),
                 ], columns:2)
                 ->handleRecordCreation(function($data){
-                    $order = Order::updateOrCreate([
-                        'code' => $data['code']
-                    ], [
-                        'status' => $data['status'],
-                        // 'created_at' => $data['created_at'],
-                        'total_quantity' => $data['total_quantity'],
-                    ]);
-                    
-                    $orderItem = OrderItem::create([
-                        'order_code' => $data['code'],
-                        'parent_sku' => $data['parent_sku'],
-                        'name' => $data['name'],
-                        'sku' => $data['sku'],
-                        'variant_name' => $data['variant_name'],
-                        // 'regular_price' => (double)$data['regular_price'],
-                        // 'discount_price' => (double)$data['discount_price'],
-                        'quantity' => $data['quantity'],
-                        // 'total_price' => (double)$data['total_price'],
-                        // 'total_discount' => (double)$data['total_discount'],
-                    ]);
+                    try {
+                        $order = Order::updateOrCreate([
+                            'code' => $data['code']
+                        ], [
+                            'status' => $data['status'],
+                            // 'created_at' => $data['created_at'],
+                            'total_quantity' => $data['total_quantity'],
+                        ]);
+                        
+                        $orderItem = OrderItem::create([
+                            'order_code' => $data['code'],
+                            'parent_sku' => $data['parent_sku'],
+                            'name' => $data['name'],
+                            'sku' => $data['sku'],
+                            'variant_name' => $data['variant_name'],
+                            // 'regular_price' => (double)$data['regular_price'],
+                            // 'discount_price' => (double)$data['discount_price'],
+                            'quantity' => $data['quantity'],
+                            // 'total_price' => (double)$data['total_price'],
+                            // 'total_discount' => (double)$data['total_discount'],
+                        ]);
 
-                    return $order;
+                        return $order;
+                    } catch (\Exception $e) {
+                        Notification::make()
+                            ->title('Import Error')
+                            ->body('Error importing row: ' . $e->getMessage())
+                            ->danger()
+                            ->send();
+                        throw $e;
+                    }
+                })
+                ->onError(function (\Exception $e) {
+                    Notification::make()
+                        ->title('Import Failed')
+                        ->body('File upload or processing error: ' . $e->getMessage())
+                        ->danger()
+                        ->send();
                 }),
             Actions\Action::make('reset')
                 ->requiresConfirmation()
